@@ -7,7 +7,7 @@ import {
   getCafe24OrderForReward,
   type Cafe24RewardOrder,
 } from "./cafe24Admin";
-import { getCurrentCustomerGroupNo } from "./buyerNames";
+import { getCurrentCustomerGroupNumbers } from "./buyerNames";
 import { canExecuteCafe24RewardChanges } from "./rewardExecution";
 import { isAfterRewardStart } from "./rewardCutoff";
 import { getRewardSettings } from "./rewardStore";
@@ -229,23 +229,15 @@ async function getDashboardRewardBalanceByGradeFromSnapshots(
   const amounts = Object.fromEntries(settings.grades.map((grade) => [grade.id, 0])) as Record<string, number>;
   let unassignedMemberCount = 0;
 
-  // 현재 등급은 1분 캐시된 카페24 조회값을 사용해, 잔액이 등급 이동 후에도
-  // 이전 등급에 남지 않도록 합니다.
-  for (let offset = 0; offset < snapshots.length; offset += 5) {
-    const results = await Promise.all(snapshots.slice(offset, offset + 5).map(async (snapshot) => {
-      const groupNo = await getCurrentCustomerGroupNo(snapshot.member_id);
-      return {
-        balance: Number(snapshot.balance ?? 0),
-        gradeId: groupNo ? gradeIdByCafe24GroupNo.get(groupNo) : undefined,
-      };
-    }));
-    for (const result of results) {
-      if (!result.gradeId) {
-        unassignedMemberCount += 1;
-        continue;
-      }
-      amounts[result.gradeId] += result.balance;
+  const groups = await getCurrentCustomerGroupNumbers(snapshots.map((snapshot) => snapshot.member_id));
+  for (const snapshot of snapshots) {
+    const groupNo = groups.get(snapshot.member_id);
+    const gradeId = groupNo ? gradeIdByCafe24GroupNo.get(groupNo) : undefined;
+    if (!gradeId) {
+      unassignedMemberCount += 1;
+      continue;
     }
+    amounts[gradeId] += Number(snapshot.balance ?? 0);
   }
 
   return { source: "cafe24", amounts, unassignedMemberCount };

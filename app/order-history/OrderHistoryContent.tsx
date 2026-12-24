@@ -180,21 +180,25 @@ export default function OrderHistoryContent({ onBack }: { onBack?: () => void })
     router.replace("/admin/login");
   }
 
-  const load = useCallback(async (showLoading = false) => {
+  const load = useCallback(async (showLoading: boolean, signal: AbortSignal) => {
     if (showLoading) setLoading(true);
     try {
       const params = new URLSearchParams({
         year: String(selectedYear),
         month: String(selectedMonth),
       });
-      const res = await fetch(`/api/order-history?${params.toString()}`, { cache: "no-store" });
+      const res = await fetch(`/api/order-history?${params.toString()}`, { cache: "no-store", signal });
+      if (!res.ok || signal.aborted) return;
       const data = await res.json() as OrderHistoryResponse;
+      if (signal.aborted) return;
       setOrders(data.orders ?? []);
       setRewardSummaries(data.rewardSummaries ?? {});
       setAvailableYears(data.availableYears ?? []);
       setSyncError(Boolean(data.syncError));
+    } catch {
+      if (!signal.aborted) setSyncError(true);
     } finally {
-      if (showLoading) setLoading(false);
+      if (showLoading && !signal.aborted) setLoading(false);
     }
   }, [selectedMonth, selectedYear]);
 
@@ -217,9 +221,17 @@ export default function OrderHistoryContent({ onBack }: { onBack?: () => void })
   }
 
   useEffect(() => {
-    void load(true);
-    const interval = setInterval(() => void load(), 10000); // 10초마다 자동 새로고침
-    return () => clearInterval(interval);
+    const controller = new AbortController();
+    let timer: number | undefined;
+    async function refresh(initial = false) {
+      await load(initial, controller.signal);
+      if (!controller.signal.aborted) timer = window.setTimeout(() => void refresh(), 30_000);
+    }
+    void refresh(true);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [load]);
 
   // 연도 변경이나 자정 경과로 미래 월이 선택된 상태가 되지 않도록 최신 유효 월로 맞춥니다.
@@ -257,7 +269,7 @@ export default function OrderHistoryContent({ onBack }: { onBack?: () => void })
             tabIndex={0}
             role="img"
             aria-label="주문 이력 안내"
-            title="카페24가 제공하는 조회 범위까지 주문 이력을 누적 보관합니다. (10초마다 자동 새로고침)"
+            title="카페24가 제공하는 조회 범위까지 주문 이력을 누적 보관합니다. (30초마다 자동 새로고침)"
           >
             ⓘ
           </span>

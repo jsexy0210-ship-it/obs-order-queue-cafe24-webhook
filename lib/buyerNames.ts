@@ -1,5 +1,5 @@
 import {
-  getCafe24CurrentCustomerGroupNo,
+  getCafe24CustomerGroupNumbers,
   getCafe24CustomerGroups,
   getCafe24OrderBuyerInfo,
   getCafe24OrderForReward,
@@ -12,6 +12,8 @@ const buyers = new Map<string, BuyerInfo>();
 const firstOrders = new Map<string, boolean>();
 const firstOrderChecks = new Map<string, Promise<boolean>>();
 const customerGroups = new Map<string, { groupNo: string | null; expiresAt: number }>();
+const groupRequests = new Map<string, Promise<void>>();
+const GROUP_CACHE_MS = 20 * 60_000;
 
 type OverlayOrderMetrics = { orderCount: number; rankingRank: number | null };
 
@@ -72,21 +74,41 @@ async function isCafe24FirstOrder(orderId: string) {
   return check;
 }
 
-export async function getCurrentCustomerGroupNo(memberId: string): Promise<string | null> {
-  const cached = customerGroups.get(memberId);
-  if (cached && cached.expiresAt > Date.now()) return cached.groupNo;
-  try {
-    const groupNo = await getCafe24CurrentCustomerGroupNo(memberId);
-    customerGroups.set(memberId, { groupNo, expiresAt: Date.now() + 60_000 });
-    return groupNo;
-  } catch {
-    return null;
+export async function getCurrentCustomerGroupNumbers(memberIds: string[]) {
+  const ids = [...new Set(memberIds)];
+  const pending = new Set<Promise<void>>();
+  const missing = ids.filter((id) => {
+    const ongoing = groupRequests.get(id);
+    if (ongoing) pending.add(ongoing);
+    return !ongoing && (customerGroups.get(id)?.expiresAt ?? 0) <= Date.now();
+  });
+  for (let index = 0; index < missing.length; index += 50) {
+    const batch = missing.slice(index, index + 50);
+    const request = getCafe24CustomerGroupNumbers(batch).then((groups) => {
+      for (const id of batch) {
+        customerGroups.set(id, { groupNo: groups.get(id) ?? null, expiresAt: Date.now() + GROUP_CACHE_MS });
+      }
+    }).catch(() => {
+      for (const id of batch) {
+        customerGroups.set(id, { groupNo: customerGroups.get(id)?.groupNo ?? null, expiresAt: Date.now() + 60_000 });
+      }
+    }).finally(() => {
+      for (const id of batch) groupRequests.delete(id);
+    });
+    for (const id of batch) groupRequests.set(id, request);
+    pending.add(request);
   }
+  await Promise.all(pending);
+  return new Map(ids.map((id) => [id, customerGroups.get(id)?.groupNo ?? null]));
 }
 
-export async function resolveOrderBuyerNames<T extends OrderRow>(orders: T[]): Promise<T[]> {
+export async function getCurrentCustomerGroupNo(memberId: string): Promise<string | null> {
+  return (await getCurrentCustomerGroupNumbers([memberId])).get(memberId) ?? null;
+}
+
+export async function resolveOrderBuyerNames<T extends OrderRow>(orders: T[], options: { history?: boolean } = {}): Promise<T[]> {
   const ids = Array.from(new Set(orders.flatMap((order) =>
-    order.source === "cafe24" && order.external_order_id && !buyers.has(order.external_order_id)
+    !options.history && order.source === "cafe24" && order.external_order_id && !buyers.has(order.external_order_id)
       ? [order.external_order_id]
       : []
   )));
@@ -94,22 +116,21 @@ export async function resolveOrderBuyerNames<T extends OrderRow>(orders: T[]): P
     await Promise.all(ids.slice(index, index + 5).map(getBuyerInfo));
   }
   const memberIds = Array.from(new Set(orders.flatMap((order) => {
-    const memberId = order.external_order_id && buyers.get(order.external_order_id)?.memberId;
+    const memberId = order.member_id || (order.external_order_id && buyers.get(order.external_order_id)?.memberId);
     return order.source === "cafe24" && memberId ? [memberId] : [];
   })));
-  for (let index = 0; index < memberIds.length; index += 5) {
-    await Promise.all(memberIds.slice(index, index + 5).map(getCurrentCustomerGroupNo));
-  }
+  await getCurrentCustomerGroupNumbers(memberIds);
   const groups = memberIds.length ? await getCafe24CustomerGroups().catch(() => []) : [];
   const groupNames = new Map(groups.map((group) => [String(group.group_no), group.group_name]));
   return orders.map((order) => {
     if (order.source !== "cafe24" || !order.external_order_id) return order;
     const buyer = buyers.get(order.external_order_id);
-    const groupNo = buyer?.memberId && customerGroups.get(buyer.memberId)?.groupNo;
+    const memberId = order.member_id || buyer?.memberId;
+    const groupNo = memberId && customerGroups.get(memberId)?.groupNo;
     return {
       ...order,
       user_id: buyer?.name ?? (order.user_id.includes("*") ? "구매자 확인 불가" : order.user_id),
-      tier: buyer?.memberId ? (groupNo ? groupNames.get(groupNo) ?? "" : "") : order.tier,
+      tier: (groupNo ? groupNames.get(groupNo) : undefined) ?? order.tier,
     };
   });
 }

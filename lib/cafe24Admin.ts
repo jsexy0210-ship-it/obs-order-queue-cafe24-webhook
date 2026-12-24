@@ -1,10 +1,16 @@
 import { getValidCafe24AccessToken } from "./cafe24OAuth";
 
+import { noteCafe24RateLimit, scheduleCafe24Request } from "./cafe24RequestLimit";
+
 const API_VERSION = "2026-09-01";
 
 type Cafe24Error = { error?: { message?: string; code?: string | number } };
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return scheduleCafe24Request(() => sendRequest<T>(path, init));
+}
+
+async function sendRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getValidCafe24AccessToken();
   const response = await fetch(`https://${token.mallId}.cafe24api.com/api/v2/admin${path}`, {
     ...init,
@@ -15,8 +21,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...init?.headers,
     },
     cache: "no-store",
+    signal: init?.signal ?? AbortSignal.timeout(15_000),
   });
   const body = await response.json().catch(() => null) as (T & Cafe24Error) | null;
+  if (response.status === 429 || /request limit exceeded/i.test(body?.error?.message ?? "")) {
+    throw noteCafe24RateLimit(response.headers);
+  }
+  if (response.headers.has("X-Cafe24-Call-Remain") || response.headers.has("X-Cafe24-Time-Remain")) {
+    noteCafe24RateLimit(response.headers);
+  }
   if (!response.ok || !body) {
     const message = body?.error?.message ?? `HTTP ${response.status}`;
     throw new Error(`카페24 API 요청 실패: ${message}`);
@@ -35,18 +48,23 @@ export type Cafe24CustomerGroupDetail = Cafe24CustomerGroup & {
   mobile_points_information?: Record<string, string | number | null>;
 };
 
+let groupList: { expiresAt: number; groups: Cafe24CustomerGroup[] } | undefined;
+let groupListRequest: Promise<Cafe24CustomerGroup[]> | undefined;
+
 export async function getCafe24CustomerGroups() {
-  const token = await getValidCafe24AccessToken();
-  const query = new URLSearchParams({ shop_no: token.shopNo || "1" });
-  const response = await request<{ customergroups?: Cafe24CustomerGroup[] }>(`/customergroups?${query}`);
-  return response.customergroups ?? [];
+  if (groupList && groupList.expiresAt > Date.now()) return groupList.groups;
+  if (groupListRequest) return groupListRequest;
+  groupListRequest = (async () => {
+    const token = await getValidCafe24AccessToken();
+    const query = new URLSearchParams({ shop_no: token.shopNo || "1" });
+    const response = await request<{ customergroups?: Cafe24CustomerGroup[] }>(`/customergroups?${query}`);
+    const groups = response.customergroups ?? [];
+    groupList = { expiresAt: Date.now() + 5 * 60_000, groups };
+    return groups;
+  })().finally(() => { groupListRequest = undefined; });
+  return groupListRequest;
 }
 
-/**
- * `buy_benefits=M/P`인 등급은 실제 적립률도 함께 확인해야 합니다.
- * 카페24에는 적립 혜택 유형만 M으로 남기고 적립률을 0으로 둔 등급이 있을 수 있어,
- * 유형 코드만 보고 망고TCG 지급을 차단하면 해당 등급은 영구적으로 지급되지 않습니다.
- */
 export async function getCafe24CustomerGroup(groupNo: string | number) {
   const token = await getValidCafe24AccessToken();
   const query = new URLSearchParams({ shop_no: token.shopNo || "1" });
@@ -69,14 +87,19 @@ export async function getCafe24OrderBuyerInfo(orderId: string) {
   };
 }
 
-export async function getCafe24CurrentCustomerGroupNo(memberId: string): Promise<string | null> {
+export async function getCafe24CustomerGroupNumbers(memberIds: string[]) {
   const token = await getValidCafe24AccessToken();
-  const query = new URLSearchParams({ shop_no: token.shopNo || "1", member_id: memberId });
+  const query = new URLSearchParams({ shop_no: token.shopNo || "1", member_id: memberIds.join(",") });
   const response = await request<{ customers?: Array<{ member_id: string; group_no: string | number }> }>(
     `/customers?${query}`
   );
-  const customer = response.customers?.find((item) => item.member_id === memberId);
-  return customer?.group_no == null ? null : String(customer.group_no);
+  return new Map((response.customers ?? []).map((customer) => [
+    customer.member_id, customer.group_no == null ? null : String(customer.group_no),
+  ]));
+}
+
+export async function getCafe24CurrentCustomerGroupNo(memberId: string): Promise<string | null> {
+  return (await getCafe24CustomerGroupNumbers([memberId])).get(memberId) ?? null;
 }
 
 /** 적립금 지급·회수 직후 대시보드 잔액을 갱신하기 위한 회원 현재 적립금 조회입니다. */
@@ -117,6 +140,7 @@ export async function updateCafe24CustomerGroupName(groupNo: string, groupName: 
     method: "PUT",
     body: JSON.stringify({ group_name: groupName }),
   });
+  groupList = undefined;
 }
 
 /** 망고TCG 적립 정책과 카페24 회원등급 자동변경 기준을 같은 시점으로 맞춥니다. */
@@ -188,6 +212,7 @@ export type Cafe24RewardOrder = {
   order_id?: string;
   first_order?: "T" | "F";
   billing_name?: string;
+  buyer?: { name?: string; member_id?: string };
   canceled?: string;
   cancel_date?: string | null;
   actual_order_amount?: { order_price_amount?: string | number; total_amount_due?: string | number; points_spent_amount?: string | number };
@@ -244,7 +269,7 @@ export async function listCafe24Orders(startDate: string, endDate: string): Prom
   for (let offset = 0; offset <= 15_000; offset += 100) {
     const query = new URLSearchParams({
       shop_no: token.shopNo || "1", start_date: startDate, end_date: endDate,
-      limit: "100", offset: String(offset),
+      limit: "100", offset: String(offset), embed: "items,buyer",
     });
     const page = await request<{ orders?: Cafe24RewardOrder[] }>(`/orders?${query}`);
     const rows = page.orders ?? [];
