@@ -151,11 +151,15 @@ export default function OrderDashboard({ range }: { range: DashboardRange }) {
         // 다음 갱신 때 재시도합니다.
       }
     };
-    void load();
-    const timer = window.setInterval(() => void load(), 10_000);
+    let timer: number | undefined;
+    async function refresh() {
+      await load();
+      if (active) timer = window.setTimeout(() => void refresh(), 30_000);
+    }
+    void refresh();
     return () => {
       active = false;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
     };
   }, []);
 

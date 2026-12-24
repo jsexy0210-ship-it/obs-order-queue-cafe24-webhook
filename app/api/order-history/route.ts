@@ -27,18 +27,12 @@ export async function GET(request: Request) {
     const kstYear = nowKst.getUTCFullYear();
     const dashboardStartUtc = new Date(Date.UTC(kstYear, 0, 1) - (6 * 24 + 9) * 60 * 60 * 1000)
       .toISOString().slice(0, 19).replace("T", " ");
-    let cafe24Orders = [] as Awaited<ReturnType<typeof getCafe24OrdersForMonths>>;
-    let syncError = false;
-    try {
-      cafe24Orders = await getCafe24OrdersForMonths(
-        kstYear, Array.from({ length: nowKst.getUTCMonth() + 1 }, (_, index) => index + 1)
-      );
-    } catch {
-      syncError = true;
-    }
+    const { orders: cafe24Orders, syncError } = await getCafe24OrdersForMonths(
+      kstYear, Array.from({ length: nowKst.getUTCMonth() + 1 }, (_, index) => nowKst.getUTCMonth() + 1 - index)
+    );
     // 대시보드도 주문 이력과 같은 숨김 주문 기준으로 집계합니다.
     const hiddenOrderIds = getHiddenOrderHistoryIds();
-    const current = applyManualOrderFinancials(await currentOrderView(getOrderHistory(), cafe24Orders, hiddenOrderIds));
+    const current = applyManualOrderFinancials(currentOrderView(getOrderHistory(), cafe24Orders, hiddenOrderIds));
     const orderDates = new Map(current.flatMap((order) => order.external_order_id
       ? [[order.external_order_id, order.created_at] as const] : []));
     const cumulativeReward = getDashboardCumulativeRewardBalance();
@@ -86,17 +80,16 @@ export async function GET(request: Request) {
   }));
   let syncError = false;
   if (hasMonthFilter) {
-    try {
-      const cafe24Orders = await getCafe24OrdersForMonths(year, [month]);
-      const merged = await currentOrderView(getOrderHistory(), cafe24Orders, getHiddenOrderHistoryIds());
+    const result = await getCafe24OrdersForMonths(year, [month]);
+    syncError = result.syncError;
+    if (!syncError) {
+      const merged = currentOrderView(localOrders, result.orders, getHiddenOrderHistoryIds());
       const startUtc = Date.UTC(year, month - 1, 1) - 9 * 60 * 60 * 1000;
       const endUtc = Date.UTC(year, month, 1) - 9 * 60 * 60 * 1000;
       orders = merged.filter((order) => {
         const time = new Date(`${order.created_at.replace(" ", "T")}Z`).getTime();
         return time >= startUtc && time < endUtc;
       });
-    } catch {
-      syncError = true;
     }
   }
 
@@ -104,7 +97,7 @@ export async function GET(request: Request) {
     orders.flatMap((order) => order.external_order_id ? [order.external_order_id] : [])
   );
   const gradeNames = new Map<string, string>(getRewardSettings().grades.map((grade) => [grade.id, grade.name]));
-  const resolvedOrders = (await resolveOrderBuyerNames(applyManualOrderFinancials(orders))).map((order) => {
+  const resolvedOrders = (await resolveOrderBuyerNames(applyManualOrderFinancials(orders), { history: true })).map((order) => {
     const issuedGradeId = order.external_order_id ? rewardSummaries[order.external_order_id]?.issue?.grade_id : undefined;
     // 과거 주문은 현재 회원등급이 아니라, 실제 적립금을 산정한 당시 원장 등급을 표시합니다.
     return issuedGradeId ? { ...order, tier: gradeNames.get(issuedGradeId) ?? order.tier } : order;

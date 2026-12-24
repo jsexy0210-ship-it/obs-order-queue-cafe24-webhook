@@ -101,6 +101,12 @@ db.exec(`
   );
 
   -- OAuth 토큰은 암호화된 payload로만 저장합니다. 실제 토큰 문자열을 평문으로 보관하지 않습니다.
+  CREATE TABLE IF NOT EXISTS cafe24_order_financials (
+    order_id TEXT PRIMARY KEY,
+    actual_amount INTEGER NOT NULL,
+    points_spent_amount INTEGER NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS cafe24_oauth_tokens (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     encrypted_value TEXT NOT NULL,

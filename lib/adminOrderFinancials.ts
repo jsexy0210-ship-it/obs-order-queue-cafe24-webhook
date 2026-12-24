@@ -1,6 +1,7 @@
 import { extractCafe24CardReceiptMethod } from "./cafe24";
 import { db } from "./db";
-import { getCafe24OrdersForMonths, pointsSpentAmount } from "./cafe24OrderView";
+import { getCafe24OrdersForMonths } from "./cafe24OrderView";
+import { cafe24OrderAmount, getSavedCafe24OrderFinancials, pointsSpentAmount } from "./cafe24OrderFinancials";
 import type { OrderRow } from "./store";
 
 export type AdminOrderFinancials = {
@@ -26,11 +27,17 @@ export function applyManualOrderFinancials<T extends OrderRow & { points_spent_a
   const exists = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'manual_order_financials'").get();
   const manual = new Map((exists ? db.prepare("SELECT * FROM manual_order_financials").all() as ManualFinancials[] : [])
     .map((row) => [row.order_id, row]));
+  const cafe24 = getSavedCafe24OrderFinancials();
   return orders.map((order) => {
     const saved = order.source === "manual" ? manual.get(order.id) : undefined;
-    const points = saved?.points_spent_amount ?? (order.source === "manual" ? 0 : order.points_spent_amount ?? null);
-    const amount = order.actual_amount ?? order.unit_price * order.quantity;
-    return { ...order, points_spent_amount: points,
+    const previous = order.source === "cafe24" && order.external_order_id
+      ? cafe24.get(order.external_order_id) : undefined;
+    const points = saved?.points_spent_amount ?? (order.source === "manual" ? 0
+      : order.points_spent_amount ?? previous?.points_spent_amount ?? null);
+    const amount = order.status === "cancelled" ? 0
+      : (order.points_spent_amount == null ? previous?.actual_amount : undefined)
+        ?? order.actual_amount ?? order.unit_price * order.quantity;
+    return { ...order, actual_amount: amount, points_spent_amount: points,
       final_payment_amount: saved?.final_payment_amount ?? (points == null ? null : amount - points),
       include_revenue: order.source !== "manual" || saved?.include_revenue === 1 };
   });
@@ -47,12 +54,15 @@ export async function resolveAdminOrderFinancials(orders: OrderRow[]) {
     months.set(year + "-" + month, { year, month });
   }
   const pages = await Promise.all([...months.values()].map(({ year, month }) =>
-    getCafe24OrdersForMonths(year, [month]).catch(() => [])));
-  const remote = new Map(pages.flat().map((order) => [order.order_id, order]));
-  return applyManualOrderFinancials(orders.map((order) => ({ ...order,
-    card_receipt_method: order.card_receipt_method || (order.external_order_id
-      ? extractCafe24CardReceiptMethod(remote.get(order.external_order_id)?.additional_order_info_list) : null),
-    points_spent_amount: order.external_order_id && remote.has(order.external_order_id)
-      ? pointsSpentAmount(remote.get(order.external_order_id)!) : null,
-  })));
+    getCafe24OrdersForMonths(year, [month])));
+  const remote = new Map(pages.flatMap((page) => page.orders).map((order) => [order.order_id, order]));
+  return applyManualOrderFinancials(orders.map((order) => {
+    const original = order.external_order_id ? remote.get(order.external_order_id) : undefined;
+    return {
+      ...order,
+      actual_amount: original ? cafe24OrderAmount(original) ?? order.actual_amount : order.actual_amount,
+      card_receipt_method: order.card_receipt_method || extractCafe24CardReceiptMethod(original?.additional_order_info_list),
+      points_spent_amount: original ? pointsSpentAmount(original) : null,
+    };
+  }));
 }

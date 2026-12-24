@@ -5,6 +5,7 @@ import {
   type Cafe24RewardOrder,
 } from "./cafe24Admin";
 import { extractCafe24YoutubeNickname, extractCafe24CardReceiptMethod } from "./cafe24";
+import { saveCafe24OrderFinancials } from "./cafe24OrderFinancials";
 import { db } from "./db";
 import { broadcastUpdate } from "./events";
 
@@ -143,6 +144,7 @@ export async function reconcileCafe24Orders(input: ReconciliationInput): Promise
     const unique = Array.from(new Map(listed.flatMap((order) => order.order_id
       ? [[order.order_id, order] as const] : [])).values());
     const details = await mapConcurrent(unique, 5, async (order) => {
+      if (order.items?.length) return order;
       try {
         return await getCafe24OrderForReward(order.order_id!);
       } catch {
@@ -151,6 +153,7 @@ export async function reconcileCafe24Orders(input: ReconciliationInput): Promise
         return order;
       }
     });
+    saveCafe24OrderFinancials(details);
     const orders = details.flatMap((order) => {
       if (!order) return [];
       const normalized = orderFromCafe24(order);
