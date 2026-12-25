@@ -1329,20 +1329,7 @@ export default function AdminPage() {
                       {selectedShortsZoneId === "current" && <><label>오픈 제목<input maxLength={30} value={selectedDeckAppearance.openTitle} onChange={(event) => updateDeckAppearance("openTitle", event.target.value)} /></label><label>대기 제목<input maxLength={30} value={selectedDeckAppearance.waitingTitle} onChange={(event) => updateDeckAppearance("waitingTitle", event.target.value)} /></label></>}
                       <label>제목 글자 크기(%)<input type="number" min="50" max="200" value={selectedDeckAppearance.titleScale} onChange={(event) => updateDeckAppearance("titleScale", Math.min(200, Math.max(50, Number(event.target.value) || 50)))} /></label>
                       {selectedShortsZoneId === "current" ? (
-                        <>
-                          <label className={styles.zoneEnabledToggle}>
-                            <span>HIT&amp;RGB 글자 크기와 동일하게</span>
-                            <input type="checkbox" checked={selectedDeckAppearance.matchHitTextScale === true} onChange={(event) => updateDeckAppearance("matchHitTextScale", event.target.checked)} />
-                            <span className={styles.toggleTrack} aria-hidden="true"><i /></span>
-                            <output>{selectedDeckAppearance.matchHitTextScale ? "On" : "Off"}</output>
-                          </label>
-                          {!selectedDeckAppearance.matchHitTextScale && ([["openTextScale", "오픈 주문행 글자 크기(%)"], ["waitingTextScale", "대기 주문행 글자 크기(%)"]] as const).map(([key, label]) => (
-                            <label key={key}>{label}
-                              <input type="number" min="25" max="200" value={selectedDeckAppearance[key]} onChange={(event) => updateDeckAppearance(key, Math.min(200, Math.max(25, Number(event.target.value) || 25)))} />
-                              <small>100%는 HIT&amp;RGB 기본 글자 크기</small>
-                            </label>
-                          ))}
-                        </>
+                        <p className={styles.wideFormField}>주문행 글자 21.64px · 배지 글자 16.23px 고정</p>
                       ) : (
                       <label>본문 글자 크기(%)<input type="number" min="50" max="200" value={selectedDeckAppearance.textScale} onChange={(event) => updateDeckAppearance("textScale", Math.min(200, Math.max(50, Number(event.target.value) || 50)))} /></label>
                       )}
