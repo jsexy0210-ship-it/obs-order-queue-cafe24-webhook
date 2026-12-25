@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
       let sequence = 0;
       const send = () => {
         const current = ++sequence;
-        void resolveLiveBuyerNames(getLiveState()).then((state) => {
+        void resolveLiveBuyerNames(getLiveState(), { cachedOnly: true }).then((state) => {
           if (!req.signal.aborted && current === sequence) {
             controller.enqueue(encoder.encode(`data: ${JSON.stringify(sanitizeLiveOverlayState(state))}\n\n`));
           }
