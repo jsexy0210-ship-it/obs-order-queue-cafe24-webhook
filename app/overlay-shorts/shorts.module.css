@@ -270,7 +270,7 @@
 .deckVariant .zoneCurrent .deckWaitingCard { --deck-order-text-scale: var(--deck-waiting-text-scale); }
 .deckVariant .zoneCurrent .deckProductCard { align-self: center; width: 100%; box-sizing: border-box; padding: min(clamp(4px, 1.1cqw, 9px), 2cqh); font-size: calc(1em * var(--deck-order-text-scale)); line-height: 1.25; }
 .deckVariant .zoneCurrent .deckProductCard .currentOrderProduct { font-size: inherit; font-weight: 900; line-height: inherit; }
-.deckVariant .zoneCurrent .deckProductCard > .currentOrderBadge { min-width: 0; height: auto; padding: min(1px, .4cqh) min(4px, 1cqh); font-size: inherit; }
+.deckVariant .zoneCurrent .deckProductCard > .currentOrderBadge { min-width: 0; height: auto; padding: .08em .32em; font-size: .75em; }
 .deckVariant :is(.deckEmptyMessage, .deckWaitingCard > .deckEmptyMessage) { color: var(--deck-text-color) !important; }
 .deckVariant .currentOrderBadgeFirst { background: linear-gradient(135deg, var(--deck-badge-first-color), #831843) !important; border-color: var(--deck-badge-first-color); }
 .deckVariant .currentOrderBadgeRepeat { background: linear-gradient(135deg, var(--deck-badge-repeat-color), #b53a11) !important; border-color: var(--deck-badge-repeat-color); }
