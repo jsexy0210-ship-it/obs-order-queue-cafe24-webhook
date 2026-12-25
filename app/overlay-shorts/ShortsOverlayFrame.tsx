@@ -11,6 +11,7 @@ import styles from "./shorts.module.css";
 type Props = {
   settingsOverride?: OverlaySettings;
   variant?: "basic" | "deck";
+  overlayRelease?: string;
   editing?: boolean;
   /** 관리 화면에서는 실제 방송 비율의 독립된 미리보기 캔버스를 사용합니다. */
   preview?: boolean;
@@ -84,6 +85,7 @@ function CurrentOrderProduct({ product, quantity, forceScroll = false, durationS
   const [duration, setDuration] = useState(8);
 
   useEffect(() => {
+    if (forceScroll && durationSeconds !== undefined) return;
     const viewport = viewportRef.current;
     const text = textRef.current;
     if (!viewport || !text) return;
@@ -98,11 +100,11 @@ function CurrentOrderProduct({ product, quantity, forceScroll = false, durationS
     observer.observe(viewport);
     observer.observe(text);
     return () => observer.disconnect();
-  }, [label, durationSeconds]);
+  }, [label, durationSeconds, forceScroll]);
 
   const shouldScroll = forceScroll || overflowing;
 
-  return <em ref={viewportRef} className={`${styles.currentOrderProduct} ${shouldScroll ? styles.currentOrderProductScrolling : ""}`} style={{ "--product-ticker-duration": `${duration}s` } as CSSProperties}>
+  return <em ref={viewportRef} className={`${styles.currentOrderProduct} ${shouldScroll ? styles.currentOrderProductScrolling : ""}`} style={{ "--product-ticker-duration": `${durationSeconds ?? duration}s` } as CSSProperties}>
     <span className={styles.currentOrderProductTrack} onAnimationIteration={onCycle}>
       <span ref={textRef} className={styles.currentOrderProductText}>{label}</span>
       {shouldScroll && <span className={styles.currentOrderProductText} aria-hidden="true">{label}</span>}
@@ -110,8 +112,8 @@ function CurrentOrderProduct({ product, quantity, forceScroll = false, durationS
   </em>;
 }
 
-export default function ShortsOverlayFrame({ settingsOverride, variant = "basic", editing = false, preview = false, zoneIds = SHORTS_ZONE_IDS, showAnimationPreview = false, previewOrderKind = "repeat", previewOpeningOrder, previewWaitingOrders, onZoneChange }: Props) {
-  const live = useLiveCardBreak();
+export default function ShortsOverlayFrame({ settingsOverride, variant = "basic", overlayRelease, editing = false, preview = false, zoneIds = SHORTS_ZONE_IDS, showAnimationPreview = false, previewOrderKind = "repeat", previewOpeningOrder, previewWaitingOrders, onZoneChange }: Props) {
+  const live = useLiveCardBreak(overlayRelease);
   const [visibleWaitingId, setVisibleWaitingId] = useState<number | null>(null);
   const [ranking, setRanking] = useState<RankingRow[]>([]);
   const [newOrderEffect, setNewOrderEffect] = useState<NewOrderEffect | null>(null);
