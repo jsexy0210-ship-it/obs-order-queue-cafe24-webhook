@@ -42,6 +42,8 @@
   background-size: 16px 16px;
 }
 
+.deckVariant .videoStage { container-type: inline-size; }
+
 .zone { position: absolute; display: grid; grid-template-rows: auto minmax(0, 1fr); align-content: start; container-type: inline-size; gap: 0; box-sizing: border-box; padding: 0; border: clamp(2px, .35cqw, 4px) solid var(--zone-border-color, var(--zone-accent)); border-radius: 0; background: color-mix(in srgb, var(--zone-background-color, #04080e) calc(var(--zone-background-opacity, .88) * 100%), transparent); box-shadow: 0 8px 20px rgba(0,0,0,.72); overflow: hidden; text-shadow: 0 2px 3px #000; }
 .liveShell .zone { backdrop-filter: blur(5px); }
 .zone > strong { display: block; padding: clamp(5px, 1.5cqw, 12px); color: var(--zone-title-color, var(--zone-accent)); font-size: clamp(14px, 4cqw, 30px); line-height: 1.15; font-weight: 950; letter-spacing: -.02em; background: color-mix(in srgb, var(--zone-title-background-color, transparent) calc(var(--zone-title-background-opacity, var(--zone-background-opacity, .88)) * 100%), transparent); border-bottom: clamp(2px, .3cqw, 4px) solid var(--zone-border-color, var(--zone-accent)); }
@@ -245,7 +247,11 @@
 .deckVariant .hallOfFameRows { gap: var(--deck-item-gap); padding-bottom: var(--deck-item-gap); }
 .deckVariant .hallOfFameTrack { animation-direction: var(--deck-down-direction); }
 .deckVariant .zoneDeckHit .hitRowsScrolling { gap: 0; animation-direction: var(--deck-up-direction); }
-.deckVariant .zoneDeckHit .hitRows span { color: var(--deck-text-color); font-size: calc(clamp(11px, calc(3.8cqw * var(--text-fit, 1)), 28px) * var(--deck-text-scale)); animation-duration: var(--deck-effect-duration); }
+.deckVariant :is(.zoneDeckHit, .zoneDeck.zoneCurrent) {
+  font-size: calc(clamp(11px, var(--deck-hit-font-width), 28px) * var(--deck-hit-font-scale));
+}
+.deckVariant .zoneDeckHit .hitRows p { font-size: inherit; }
+.deckVariant .zoneDeckHit .hitRows span { color: var(--deck-text-color); font-size: inherit; animation-duration: var(--deck-effect-duration); }
 .deckVariant :is(.zoneDeckHit .hitRows span::after, .hallOfFameFirst > b, .hallOfFameFirst > em, .hallOfFameFirst > em::after) { animation-duration: var(--deck-effect-duration); }
 .deckVariant :is(.hallOfFameFirst > em::after, .zoneDeckHit .hitRows span::after) { -webkit-text-stroke-color: var(--deck-icon-color); text-shadow: 0 0 8px rgba(var(--deck-theme-rgb),.9), 0 0 18px var(--deck-icon-color); }
 .deckVariant :is(.deckOpenCard, .deckWaitingCard) { border-color: var(--deck-border-color); background: linear-gradient(135deg, color-mix(in srgb, var(--deck-background-start) var(--deck-background-alpha), transparent), color-mix(in srgb, var(--deck-background-middle) var(--deck-background-alpha), transparent), color-mix(in srgb, var(--deck-background-end) var(--deck-background-alpha), transparent)); box-shadow: 0 0 7px rgba(var(--deck-theme-rgb),.82), inset 0 0 13px rgba(var(--deck-theme-rgb),.35); }
@@ -262,9 +268,9 @@
 .deckVariant .zoneCurrent .deckProductCard.deckWaitingOrder { --deck-order-row-height: var(--deck-waiting-row-height); }
 .deckVariant .zoneCurrent .deckOpenCard { --deck-order-text-scale: var(--deck-open-text-scale); }
 .deckVariant .zoneCurrent .deckWaitingCard { --deck-order-text-scale: var(--deck-waiting-text-scale); }
-.deckVariant .zoneCurrent .deckProductCard { align-self: center; width: 100%; box-sizing: border-box; padding: min(clamp(4px, 1.1cqw, 9px), 2cqh); font-size: calc(min(clamp(22px, 7.6cqw, 56px), 10cqh) * var(--deck-order-text-scale)); line-height: 1.25; }
+.deckVariant .zoneCurrent .deckProductCard { align-self: center; width: 100%; box-sizing: border-box; padding: min(clamp(4px, 1.1cqw, 9px), 2cqh); font-size: calc(1em * var(--deck-order-text-scale)); line-height: 1.25; }
 .deckVariant .zoneCurrent .deckProductCard .currentOrderProduct { font-size: inherit; font-weight: 900; line-height: inherit; }
-.deckVariant .zoneCurrent .deckProductCard > .currentOrderBadge { min-width: 0; height: auto; padding: min(1px, .4cqh) min(4px, 1cqh); font-size: .8em; }
+.deckVariant .zoneCurrent .deckProductCard > .currentOrderBadge { min-width: 0; height: auto; padding: min(1px, .4cqh) min(4px, 1cqh); font-size: inherit; }
 .deckVariant :is(.deckEmptyMessage, .deckWaitingCard > .deckEmptyMessage) { color: var(--deck-text-color) !important; }
 .deckVariant .currentOrderBadgeFirst { background: linear-gradient(135deg, var(--deck-badge-first-color), #831843) !important; border-color: var(--deck-badge-first-color); }
 .deckVariant .currentOrderBadgeRepeat { background: linear-gradient(135deg, var(--deck-badge-repeat-color), #b53a11) !important; border-color: var(--deck-badge-repeat-color); }
@@ -295,6 +301,5 @@
 .deckVariant .zoneCurrent .deckOpeningViewport { display: grid; min-width: 0; min-height: 0; overflow: hidden; }
 .deckVariant .zoneCurrent .deckOpeningViewport .deckProductCard { align-self: safe center; }
 
-.deckVariant .zoneCurrent .deckProductCard.deckRowSized { font-size: calc(var(--deck-order-row-height) * .55 * var(--deck-order-text-scale)); }
 .deckVariant .zoneCurrent :is(.deckProductCard.deckRowSized.deckRowSized) { align-items: center; padding-block: min(2px, .1em); line-height: 1.1; }
 .deckVariant .zoneCurrent .deckRowSized .currentOrderProduct { align-self: center; }

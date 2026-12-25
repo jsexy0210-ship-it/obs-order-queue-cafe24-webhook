@@ -52,6 +52,7 @@ export async function PUT(req: NextRequest) {
       titleOpacity: clamp(input?.titleOpacity ?? defaults.titleOpacity, 0, 100),
       titleScale: clamp(input?.titleScale ?? defaults.titleScale, 50, 200),
       textScale: clamp(input?.textScale ?? defaults.textScale, 50, 200),
+      ...(id === "current" ? { matchHitTextScale: appearance.matchHitTextScale } : {}),
       openTextScale: clamp(appearance.openTextScale, 25, 200),
       waitingTextScale: clamp(appearance.waitingTextScale, 25, 200),
       glow: typeof input?.glow === "boolean" ? input.glow : defaults.glow,
