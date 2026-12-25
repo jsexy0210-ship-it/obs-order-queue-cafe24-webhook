@@ -247,7 +247,7 @@
 .deckVariant .hallOfFameRows { gap: var(--deck-item-gap); padding-bottom: var(--deck-item-gap); }
 .deckVariant .hallOfFameTrack { animation-direction: var(--deck-down-direction); }
 .deckVariant .zoneDeckHit .hitRowsScrolling { gap: 0; animation-direction: var(--deck-up-direction); }
-.deckVariant :is(.zoneDeckHit, .zoneDeck.zoneCurrent) {
+.deckVariant .zoneDeckHit {
   font-size: calc(clamp(11px, var(--deck-hit-font-width), 28px) * var(--deck-hit-font-scale));
 }
 .deckVariant .zoneDeckHit .hitRows p { font-size: inherit; }
@@ -266,9 +266,8 @@
 .deckVariant .zoneCurrent :is(.deckCardHeader, .deckWaitingHeader) { font-size: min(calc(clamp(14px, 4cqw, 30px) * var(--deck-title-scale)), 15cqh); padding-block: min(3px, 1cqh); }
 .deckVariant .zoneCurrent .deckProductCard { --deck-order-row-height: var(--deck-open-row-height); min-height: var(--deck-order-row-height); column-gap: min(12px, 3cqh); }
 .deckVariant .zoneCurrent .deckProductCard.deckWaitingOrder { --deck-order-row-height: var(--deck-waiting-row-height); }
-.deckVariant .zoneCurrent .deckOpenCard { --deck-order-text-scale: var(--deck-open-text-scale); }
-.deckVariant .zoneCurrent .deckWaitingCard { --deck-order-text-scale: var(--deck-waiting-text-scale); }
-.deckVariant .zoneCurrent .deckProductCard { align-self: center; width: 100%; box-sizing: border-box; padding: min(clamp(4px, 1.1cqw, 9px), 2cqh); font-size: min(calc(1em * var(--deck-order-text-scale)), 72cqh); line-height: 1.25; }
+
+.deckVariant .zoneCurrent .deckProductCard { align-self: center; width: 100%; box-sizing: border-box; padding: min(clamp(4px, 1.1cqw, 9px), 2cqh); font-size: 21.64px; line-height: 1.1; }
 .deckVariant .zoneCurrent .deckProductCard .currentOrderProduct { font-size: inherit; font-weight: 900; line-height: inherit; }
 .deckVariant .zoneCurrent .deckProductCard > .currentOrderBadge { min-width: 0; height: auto; padding: .08em .32em; font-size: .75em; }
 .deckVariant :is(.deckEmptyMessage, .deckWaitingCard > .deckEmptyMessage) { color: var(--deck-text-color) !important; }
@@ -303,3 +302,23 @@
 
 .deckVariant .zoneCurrent :is(.deckProductCard.deckRowSized.deckRowSized) { align-items: center; padding-block-start: min(2px, .1em); padding-block-end: max(min(2px, .1em), calc(var(--deck-order-row-height) - 100cqh + min(2px, .1em) - 2px)); line-height: 1.1; }
 .deckVariant .zoneCurrent .deckRowSized .currentOrderProduct { align-self: center; }
+
+@container (max-height: 112px) {
+  .deckVariant .zoneCurrent .zoneBody { margin-block: 0; padding-block: 0; }
+  .deckVariant .zoneCurrent .deckCardLayout { gap: 1px; }
+  .deckVariant .zoneCurrent :is(.deckOpenCard, .deckWaitingCard) { border-width: 1px; padding-block: 0; gap: 0; }
+  .deckVariant .zoneCurrent :is(.deckCardHeader, .deckWaitingHeader) {
+    font-size: min(calc(11px * var(--deck-title-scale)), 12cqh);
+    padding-block: 0;
+    line-height: 1;
+  }
+  .deckVariant .zoneCurrent .deckCardIcon { height: 1em; }
+}
+
+@container (max-height: 34px) {
+  .deckVariant .zoneCurrent :is(.deckProductCard, .deckProductCard.deckRowSized.deckRowSized) {
+    padding-block-start: 0;
+    padding-block-end: max(0px, calc(var(--deck-order-row-height) - 100cqh));
+    line-height: 1;
+  }
+}

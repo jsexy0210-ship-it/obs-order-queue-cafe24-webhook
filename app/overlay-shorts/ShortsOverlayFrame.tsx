@@ -407,8 +407,7 @@ export default function ShortsOverlayFrame({ settingsOverride, variant = "basic"
               "--deck-title-alpha": `${deckAppearance.titleOpacity}%`,
               "--deck-title-scale": String(deckAppearance.titleScale / 100),
               "--deck-text-scale": String(deckAppearance.textScale / 100),
-              "--deck-open-text-scale": String(deckAppearance.matchHitTextScale ? 1 : deckAppearance.openTextScale / 100),
-              "--deck-waiting-text-scale": String(deckAppearance.matchHitTextScale ? 1 : deckAppearance.waitingTextScale / 100),
+
               "--deck-effect-duration": `${deckAppearance.effectSeconds}s`,
               "--deck-flip-duration": `${zone.motionDurationSeconds}s`,
               "--deck-up-direction": deckAppearance.flowDirection === "up" ? "normal" : "reverse",
