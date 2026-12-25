@@ -1,18 +1,34 @@
 import { db } from "@/lib/db";
 import { resolveAdminOrderFinancials, saveManualOrderFinancials } from "@/lib/adminOrderFinancials";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { getLiveState, getManualOrderHistory, getTodayCompletedOrders, insertOrder } from "@/lib/store";
 import { resolveLiveBuyerNames, resolveOrderBuyerNames } from "@/lib/buyerNames";
 import { getRewardSummaries } from "@/lib/rewardService";
 
 export const runtime = "nodejs";
 
+let buyerRefresh: Promise<unknown> | undefined;
+let buyerRefreshAt = 0;
+
 export async function GET() {
-  const [state, completedToday, manualOrders] = await Promise.all([
-    resolveLiveBuyerNames(getLiveState()),
-    resolveOrderBuyerNames(getTodayCompletedOrders()),
-    resolveOrderBuyerNames(getManualOrderHistory()),
+  const savedState = getLiveState();
+  const savedCompleted = getTodayCompletedOrders();
+  after(async () => {
+    if (buyerRefresh || Date.now() < buyerRefreshAt) return;
+    buyerRefresh = Promise.all([
+      resolveLiveBuyerNames(savedState),
+      resolveOrderBuyerNames(savedCompleted),
+    ]).finally(() => {
+      buyerRefresh = undefined;
+      buyerRefreshAt = Date.now() + 15_000;
+    });
+    await buyerRefresh;
+  });
+  const [state, completedToday] = await Promise.all([
+    resolveLiveBuyerNames(savedState, { cachedOnly: true }),
+    resolveOrderBuyerNames(savedCompleted, { cachedOnly: true }),
   ]);
+  const manualOrders = getManualOrderHistory();
   const rewardSummaries = getRewardSummaries(
     [...state.pendingPayments, ...state.waiting].flatMap((order) => order.external_order_id ? [order.external_order_id] : [])
   );

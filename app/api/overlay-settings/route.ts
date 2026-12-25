@@ -58,6 +58,7 @@ export async function PUT(req: NextRequest) {
       effectSeconds: clamp(input?.effectSeconds ?? defaults.effectSeconds, 1, 10),
       flowDirection: input?.flowDirection === "up" || input?.flowDirection === "down" ? input.flowDirection : defaults.flowDirection,
       waitingSeconds: clamp(input?.waitingSeconds ?? defaults.waitingSeconds, 1, 120),
+      waitingRowSeconds: input?.waitingRowSeconds ? clamp(input.waitingRowSeconds, 2, 30) : 0,
       itemGap: clamp(input?.itemGap ?? defaults.itemGap, 0, 32),
       itemHeight: clamp(input?.itemHeight ?? defaults.itemHeight, 0, 100),
       openRowHeight: rowHeight(input?.openRowHeight ?? defaults.openRowHeight, defaults.openRowHeight),

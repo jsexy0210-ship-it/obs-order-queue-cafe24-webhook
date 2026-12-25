@@ -133,6 +133,8 @@ export default function ShortsOverlayFrame({ settingsOverride, variant = "basic"
   const visibleHitCards = displayedHitCards;
   const shouldScrollHitCards = visibleHitCards.length >= 4;
   const shouldScrollWaitingOrders = waitingOrders.length >= 3;
+  const shouldScrollDeckWaiting = waitingOrders.length >= 2;
+  const hitRowSeconds = Math.max(4, settings.shorts.zones.hit.tickerDurationSeconds / Math.max(4, visibleHitCards.length));
   const renderedHitCards = visibleHitCards;
   const latestHit = displayedHitCards[0] ?? null;
   const displayedRanking = ranking;
@@ -401,7 +403,7 @@ export default function ShortsOverlayFrame({ settingsOverride, variant = "basic"
               "--deck-flip-duration": `${zone.motionDurationSeconds}s`,
               "--deck-up-direction": deckAppearance.flowDirection === "up" ? "normal" : "reverse",
               "--deck-down-direction": deckAppearance.flowDirection === "down" ? "normal" : "reverse",
-              "--deck-waiting-duration": `${deckAppearance.waitingSeconds}s`,
+              "--deck-waiting-duration": `${(deckAppearance.waitingRowSeconds > 0 ? Math.max(2, deckAppearance.waitingRowSeconds) : hitRowSeconds) * waitingOrders.length}s`,
               "--deck-item-gap": `${deckAppearance.itemGap}px`,
               "--deck-item-height": `${deckAppearance.itemHeight}px`,
               "--deck-open-row-height": `${deckAppearance.openRowHeight}px`,
@@ -520,10 +522,20 @@ export default function ShortsOverlayFrame({ settingsOverride, variant = "basic"
                         <header className={styles.deckWaitingHeader}><b className={styles.deckCardTitle}><span className={styles.deckTitleIcon} aria-hidden="true"><Image src={luffyCard} alt="" width={28} height={40} sizes="40px" className={styles.deckCardIcon} /></span>{deckAppearance.waitingTitle}</b><em>{waitingOrders.length}건</em></header>
                         {waitingOrders.length === 0 ? <p className={styles.deckEmptyMessage}>대기 중인 주문이 없습니다.</p> : (
                           <div className={styles.deckWaitingViewport}>
-                            <div className={`${styles.deckWaitingRows} ${waitingOrders.length >= 3 ? styles.deckWaitingRowsScrolling : ""}`}>
-                              {(waitingOrders.length >= 3 ? [false, true] : [false]).map((copy) => (
+                            <div className={`${styles.deckWaitingRows} ${shouldScrollDeckWaiting ? styles.deckWaitingRowsScrolling : ""}`}>
+                              {(shouldScrollDeckWaiting ? [false, true] : [false]).map((copy) => (
                                 <div className={styles.deckWaitingGroup} key={copy ? "deck-next-cycle" : "deck-current-cycle"} aria-hidden={copy || undefined}>
-                                  {waitingOrders.map((order) => <p key={`${order.id}-${copy ? "next" : "current"}`} className={deckAppearance.waitingRowHeight > 0 ? styles.deckRowSized : undefined}>{nickname(order.youtube_nickname) !== "-" && currentOrderBadge(order)}<CurrentOrderProduct product={order.product} quantity={order.quantity} prefix={nickname(order.youtube_nickname) === "-" ? "" : `${nickname(order.youtube_nickname)} `} quantitySeparator=" x " forceScroll durationSeconds={zone.tickerDurationSeconds} className={styles.deckWaitingProduct} /></p>)}
+                                  {waitingOrders.map((order) => {
+                                    const name = nickname(order.youtube_nickname);
+                                    const prefix = name === "-" ? "" : `${name} `;
+                                    const label = `${prefix}${order.product} x ${order.quantity}`;
+                                    return <p key={order.id} className={deckAppearance.waitingRowHeight > 0 ? styles.deckRowSized : undefined}>
+                                      {name !== "-" && currentOrderBadge(order)}
+                                      {shouldScrollDeckWaiting
+                                        ? <em className={styles.deckWaitingProduct} title={label}>{label}</em>
+                                        : <CurrentOrderProduct product={order.product} quantity={order.quantity} prefix={prefix} quantitySeparator=" x " durationSeconds={Math.max(12, zone.tickerDurationSeconds)} className={styles.deckWaitingProduct} />}
+                                    </p>;
+                                  })}
                                 </div>
                               ))}
                             </div>

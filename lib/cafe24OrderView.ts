@@ -36,7 +36,7 @@ async function getMonth(year: number, month: number): Promise<MonthResult> {
 
   const retry = retries.get(start);
   if (Date.now() < Math.max(retry?.retryAt ?? 0, getCafe24RetryAt())) {
-    return { orders: [], syncError: true };
+    return { orders: previous?.orders ?? [], syncError: true };
   }
 
   const request = listCafe24Orders(start, end).then((orders) => {
@@ -48,7 +48,7 @@ async function getMonth(year: number, month: number): Promise<MonthResult> {
   }).catch(() => {
     const delay = Math.min((retry?.delay ?? 15_000) * 2, 5 * 60_000);
     retries.set(start, { delay, retryAt: Math.max(Date.now() + delay, getCafe24RetryAt()) });
-    return { orders: [], syncError: true };
+    return { orders: previous?.orders ?? [], syncError: true };
   }).finally(() => pending.delete(start));
 
   pending.set(start, request);
@@ -57,6 +57,21 @@ async function getMonth(year: number, month: number): Promise<MonthResult> {
 
 export async function getCafe24OrdersForMonths(year: number, months: number[]) {
   const pages = await Promise.all(months.map((month) => getMonth(year, month)));
+  return mergeMonths(year, months, pages);
+}
+
+export function readCafe24OrdersForMonths(year: number, months: number[]) {
+  const pages = months.map((month) => {
+    const start = `${year}-${String(month).padStart(2, "0")}-01`;
+    return {
+      orders: cached.get(start)?.orders ?? [],
+      syncError: retries.has(start) || getCafe24RetryAt() > Date.now(),
+    };
+  });
+  return mergeMonths(year, months, pages);
+}
+
+function mergeMonths(year: number, months: number[], pages: MonthResult[]): MonthResult {
   return {
     orders: pages.flatMap((page) => page.orders).filter((order) => {
       const date = order.order_date ? Date.parse(order.order_date) : NaN;

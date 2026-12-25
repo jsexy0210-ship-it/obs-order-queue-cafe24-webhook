@@ -35,6 +35,7 @@ export type DeckAppearanceSettings = {
   effectSeconds: number;
   flowDirection: "up" | "down";
   waitingSeconds: number;
+  waitingRowSeconds: number;
   itemGap: number;
   itemHeight: number;
   openRowHeight: number;
@@ -338,7 +339,7 @@ const DEFAULT_DECK_APPEARANCE: DeckAppearanceSettings = {
   badgeFirstColor: "#ff5368", badgeRepeatColor: "#27d7ae", badgeVipColor: "#ffe786",
   opacity: 100, backgroundOpacity: 98, titleOpacity: 100, titleScale: 100, textScale: 100,
   glow: true, shine: true, textBurst: true, cardFlip: true, effectSeconds: 3,
-  flowDirection: "up", waitingSeconds: 40, itemGap: 4, itemHeight: 0, openRowHeight: 0, waitingRowHeight: 0,
+  flowDirection: "up", waitingSeconds: 40, waitingRowSeconds: 0, itemGap: 4, itemHeight: 0, openRowHeight: 0, waitingRowHeight: 0,
 };
 
 export function getDeckAppearance(id: ShortsZoneId, zone: ShortsZoneSettings): DeckAppearanceSettings {

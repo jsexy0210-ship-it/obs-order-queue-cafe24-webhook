@@ -13,6 +13,7 @@ const firstOrders = new Map<string, boolean>();
 const firstOrderChecks = new Map<string, Promise<boolean>>();
 const customerGroups = new Map<string, { groupNo: string | null; expiresAt: number }>();
 const groupRequests = new Map<string, Promise<void>>();
+let groupNames = new Map<string, string>();
 const GROUP_CACHE_MS = 20 * 60_000;
 
 type OverlayOrderMetrics = { orderCount: number; rankingRank: number | null };
@@ -106,22 +107,26 @@ export async function getCurrentCustomerGroupNo(memberId: string): Promise<strin
   return (await getCurrentCustomerGroupNumbers([memberId])).get(memberId) ?? null;
 }
 
-export async function resolveOrderBuyerNames<T extends OrderRow>(orders: T[], options: { history?: boolean } = {}): Promise<T[]> {
-  const ids = Array.from(new Set(orders.flatMap((order) =>
-    !options.history && order.source === "cafe24" && order.external_order_id && !buyers.has(order.external_order_id)
-      ? [order.external_order_id]
-      : []
-  )));
-  for (let index = 0; index < ids.length; index += 5) {
-    await Promise.all(ids.slice(index, index + 5).map(getBuyerInfo));
+export async function resolveOrderBuyerNames<T extends OrderRow>(orders: T[], options: { history?: boolean; cachedOnly?: boolean } = {}): Promise<T[]> {
+  if (!options.cachedOnly) {
+    const ids = Array.from(new Set(orders.flatMap((order) =>
+      !options.history && order.source === "cafe24" && order.external_order_id && !buyers.has(order.external_order_id)
+        ? [order.external_order_id]
+        : []
+    )));
+    for (let index = 0; index < ids.length; index += 5) {
+      await Promise.all(ids.slice(index, index + 5).map(getBuyerInfo));
+    }
+    const memberIds = Array.from(new Set(orders.flatMap((order) => {
+      const memberId = order.member_id || (order.external_order_id && buyers.get(order.external_order_id)?.memberId);
+      return order.source === "cafe24" && memberId ? [memberId] : [];
+    })));
+    await getCurrentCustomerGroupNumbers(memberIds);
+    if (memberIds.length) {
+      const groups = await getCafe24CustomerGroups().catch(() => null);
+      if (groups) groupNames = new Map(groups.map((group) => [String(group.group_no), group.group_name]));
+    }
   }
-  const memberIds = Array.from(new Set(orders.flatMap((order) => {
-    const memberId = order.member_id || (order.external_order_id && buyers.get(order.external_order_id)?.memberId);
-    return order.source === "cafe24" && memberId ? [memberId] : [];
-  })));
-  await getCurrentCustomerGroupNumbers(memberIds);
-  const groups = memberIds.length ? await getCafe24CustomerGroups().catch(() => []) : [];
-  const groupNames = new Map(groups.map((group) => [String(group.group_no), group.group_name]));
   return orders.map((order) => {
     if (order.source !== "cafe24" || !order.external_order_id) return order;
     const buyer = buyers.get(order.external_order_id);
@@ -135,17 +140,17 @@ export async function resolveOrderBuyerNames<T extends OrderRow>(orders: T[], op
   });
 }
 
-export async function resolveLiveBuyerNames(state: LiveState): Promise<LiveState> {
+export async function resolveLiveBuyerNames(state: LiveState, options: { cachedOnly?: boolean } = {}): Promise<LiveState> {
   const orders = await resolveOrderBuyerNames([
     ...(state.completed ? [state.completed] : []),
     ...(state.opening ? [state.opening] : []),
     ...state.waiting,
     ...state.pendingPayments,
     ...state.cancelledOrders,
-  ]);
+  ], options);
   const firstOrderFlags = await Promise.all(orders.map((order) =>
     order.source === "cafe24" && order.external_order_id
-      ? isCafe24FirstOrder(order.external_order_id)
+      ? options.cachedOnly ? firstOrders.get(order.external_order_id) ?? false : isCafe24FirstOrder(order.external_order_id)
       : Promise.resolve(false)
   ));
   const ordersWithFirstOrder = orders.map((order, index) => {

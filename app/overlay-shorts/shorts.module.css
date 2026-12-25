@@ -207,7 +207,12 @@
 .deckWaitingCard > .deckEmptyMessage { color: #f7dfb0 !important; font-size: clamp(7px, 1.8cqw, 14px) !important; }
 .deckWaitingViewport { min-width: 0; min-height: 0; overflow: hidden; }
 .deckWaitingRows { width: 100%; }
-.deckWaitingRowsScrolling { animation: waitingOrderLoop var(--waiting-ticker-duration, 20s) linear infinite reverse; }
+.deckWaitingRowsScrolling { animation: hitRowLoop var(--deck-waiting-duration, 20s) linear infinite; will-change: transform; }
+.deckWaitingRowsScrolling .deckWaitingProduct { font-size: inherit; font-weight: 900; line-height: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .deckWaitingRowsScrolling { animation: none; }
+  .deckWaitingGroup[aria-hidden="true"] { display: none; }
+}
 .deckWaitingGroup { display: grid; gap: 4px; padding-bottom: 4px; }
 .deckWaitingGroup > p { display: flex; align-items: center; gap: clamp(8px, 2cqw, 16px); min-width: 0; padding: 5px 7px; border: 1px solid rgba(255,200,92,.56); border-radius: 6px; background: rgba(12,6,5,.4); text-align: left; }
 .deckWaitingIdentity { flex: 0 1 auto; max-width: 75%; display: flex; align-items: center; justify-content: flex-start; gap: clamp(10px, 2cqw, 18px); min-width: 0; overflow: hidden; color: #fff4d2; font-size: clamp(8px, 2cqw, 14.4px); font-weight: 900; white-space: nowrap; }
