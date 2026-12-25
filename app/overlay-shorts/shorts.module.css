@@ -283,8 +283,10 @@
 .deckVariant .zoneCurrent .deckWaitingGroup { gap: min(var(--deck-item-gap), 1.5cqh); padding-bottom: min(var(--deck-item-gap), 1.5cqh); }
 .deckVariant .zoneCurrent .deckWaitingGroup > p { min-height: var(--deck-waiting-row-height); padding-block: min(5px, 1.5cqh); }
 .deckVariant .zoneCurrent :is(.deckOpeningIdentity, .deckWaitingIdentity) .currentOrderBadge { height: auto; padding: min(4px, 1cqh) min(7px, 2cqh); }
-.deckVariant .zoneCurrent :is(.deckProductCard, .deckWaitingGroup > p) { align-self: center; width: 100%; box-sizing: border-box; padding: min(clamp(4px, 1.1cqw, 9px), 2cqh); font-size: calc(min(clamp(22px, 7.6cqw, 56px), 10cqh) * var(--deck-text-scale)); line-height: 1.25; }
-.deckVariant .zoneCurrent .deckWaitingViewport { font-size: calc(min(clamp(22px, 7.6cqw, 56px), 10cqh) * var(--deck-text-scale)); }
+.deckVariant .zoneCurrent .deckOpenCard { --deck-order-text-scale: var(--deck-open-text-scale); }
+.deckVariant .zoneCurrent .deckWaitingCard { --deck-order-text-scale: var(--deck-waiting-text-scale); }
+.deckVariant .zoneCurrent :is(.deckProductCard, .deckWaitingGroup > p) { align-self: center; width: 100%; box-sizing: border-box; padding: min(clamp(4px, 1.1cqw, 9px), 2cqh); font-size: calc(min(clamp(22px, 7.6cqw, 56px), 10cqh) * var(--deck-order-text-scale)); line-height: 1.25; }
+.deckVariant .zoneCurrent .deckWaitingViewport { font-size: calc(min(clamp(22px, 7.6cqw, 56px), 10cqh) * var(--deck-order-text-scale)); }
 .deckVariant .zoneCurrent .deckWaitingGroup > p { font-size: inherit; padding-block: .2em; }
 .deckVariant .zoneCurrent :is(.deckProductCard, .deckWaitingGroup > p) .currentOrderProduct { font-size: inherit; font-weight: 900; line-height: inherit; }
 .deckVariant .zoneCurrent :is(.deckProductCard, .deckWaitingGroup > p) > .currentOrderBadge { min-width: 0; height: auto; padding: min(1px, .4cqh) min(4px, 1cqh); font-size: .8em; }
@@ -319,7 +321,7 @@
 .deckVariant .zoneCurrent .deckOpeningViewport { display: grid; min-width: 0; min-height: 0; overflow: hidden; }
 .deckVariant .zoneCurrent .deckOpeningViewport .deckProductCard { align-self: safe center; }
 
-.deckVariant .zoneCurrent .deckProductCard.deckRowSized { font-size: calc(var(--deck-open-row-height) * .55 * var(--deck-text-scale)); }
-.deckVariant .zoneCurrent .deckWaitingGroup > p.deckRowSized { font-size: calc(var(--deck-waiting-row-height) * .55 * var(--deck-text-scale)); }
+.deckVariant .zoneCurrent .deckProductCard.deckRowSized { font-size: calc(var(--deck-open-row-height) * .55 * var(--deck-order-text-scale)); }
+.deckVariant .zoneCurrent .deckWaitingGroup > p.deckRowSized { font-size: calc(var(--deck-waiting-row-height) * .55 * var(--deck-order-text-scale)); }
 .deckVariant .zoneCurrent :is(.deckProductCard.deckRowSized, .deckWaitingGroup > p.deckRowSized) { align-items: center; padding-block: min(2px, .1em); line-height: 1.1; }
 .deckVariant .zoneCurrent .deckRowSized .currentOrderProduct { align-self: center; }

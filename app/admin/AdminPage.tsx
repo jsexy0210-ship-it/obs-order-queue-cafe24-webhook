@@ -1328,7 +1328,15 @@ export default function AdminPage() {
                       {selectedShortsZoneId !== "current" && <label>제목 아이콘<input maxLength={12} value={selectedDeckAppearance.titleIcon} onChange={(event) => updateDeckAppearance("titleIcon", event.target.value)} /></label>}
                       {selectedShortsZoneId === "current" && <><label>오픈 제목<input maxLength={30} value={selectedDeckAppearance.openTitle} onChange={(event) => updateDeckAppearance("openTitle", event.target.value)} /></label><label>대기 제목<input maxLength={30} value={selectedDeckAppearance.waitingTitle} onChange={(event) => updateDeckAppearance("waitingTitle", event.target.value)} /></label></>}
                       <label>제목 글자 크기(%)<input type="number" min="50" max="200" value={selectedDeckAppearance.titleScale} onChange={(event) => updateDeckAppearance("titleScale", Math.min(200, Math.max(50, Number(event.target.value) || 50)))} /></label>
+                      {selectedShortsZoneId === "current" ? (
+                        ([["openTextScale", "오픈 주문행 글자 크기(%)"], ["waitingTextScale", "대기 주문행 글자 크기(%)"]] as const).map(([key, label]) => (
+                          <label key={key}>{label}
+                            <input type="number" min="25" max="200" value={selectedDeckAppearance[key]} onChange={(event) => updateDeckAppearance(key, Math.min(200, Math.max(25, Number(event.target.value) || 25)))} />
+                          </label>
+                        ))
+                      ) : (
                       <label>본문 글자 크기(%)<input type="number" min="50" max="200" value={selectedDeckAppearance.textScale} onChange={(event) => updateDeckAppearance("textScale", Math.min(200, Math.max(50, Number(event.target.value) || 50)))} /></label>
+                      )}
                       <label>목록 흐름 방향<select value={selectedDeckAppearance.flowDirection} onChange={(event) => updateDeckAppearance("flowDirection", event.target.value as "up" | "down")}><option value="up">아래에서 위로</option><option value="down">위에서 아래로</option></select></label>
                       {selectedShortsZoneId === "current" && <label className={styles.wideFormField}>
                         대기 목록 속도(주문 한 건당 초)
