@@ -208,7 +208,7 @@
 .deckWaitingViewport { min-width: 0; min-height: 0; overflow: hidden; }
 .deckWaitingRows { width: 100%; }
 .deckWaitingRowsScrolling { animation: hitRowLoop var(--deck-waiting-duration, 20s) linear infinite; will-change: transform; }
-.deckWaitingRowsScrolling .deckWaitingProduct { font-size: inherit; font-weight: 900; line-height: inherit; }
+.deckVariant .zoneCurrent .deckWaitingRowsScrolling .deckWaitingProduct { font-size: inherit; font-weight: 900; line-height: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .deckWaitingRowsScrolling { animation: none; }
   .deckWaitingGroup[aria-hidden="true"] { display: none; }
