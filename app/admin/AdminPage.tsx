@@ -1329,11 +1329,20 @@ export default function AdminPage() {
                       {selectedShortsZoneId === "current" && <><label>오픈 제목<input maxLength={30} value={selectedDeckAppearance.openTitle} onChange={(event) => updateDeckAppearance("openTitle", event.target.value)} /></label><label>대기 제목<input maxLength={30} value={selectedDeckAppearance.waitingTitle} onChange={(event) => updateDeckAppearance("waitingTitle", event.target.value)} /></label></>}
                       <label>제목 글자 크기(%)<input type="number" min="50" max="200" value={selectedDeckAppearance.titleScale} onChange={(event) => updateDeckAppearance("titleScale", Math.min(200, Math.max(50, Number(event.target.value) || 50)))} /></label>
                       {selectedShortsZoneId === "current" ? (
-                        ([["openTextScale", "오픈 주문행 글자 크기(%)"], ["waitingTextScale", "대기 주문행 글자 크기(%)"]] as const).map(([key, label]) => (
-                          <label key={key}>{label}
-                            <input type="number" min="25" max="200" value={selectedDeckAppearance[key]} onChange={(event) => updateDeckAppearance(key, Math.min(200, Math.max(25, Number(event.target.value) || 25)))} />
+                        <>
+                          <label className={styles.zoneEnabledToggle}>
+                            <span>HIT&amp;RGB 글자 크기와 동일하게</span>
+                            <input type="checkbox" checked={selectedDeckAppearance.matchHitTextScale === true} onChange={(event) => updateDeckAppearance("matchHitTextScale", event.target.checked)} />
+                            <span className={styles.toggleTrack} aria-hidden="true"><i /></span>
+                            <output>{selectedDeckAppearance.matchHitTextScale ? "On" : "Off"}</output>
                           </label>
-                        ))
+                          {!selectedDeckAppearance.matchHitTextScale && ([["openTextScale", "오픈 주문행 글자 크기(%)"], ["waitingTextScale", "대기 주문행 글자 크기(%)"]] as const).map(([key, label]) => (
+                            <label key={key}>{label}
+                              <input type="number" min="25" max="200" value={selectedDeckAppearance[key]} onChange={(event) => updateDeckAppearance(key, Math.min(200, Math.max(25, Number(event.target.value) || 25)))} />
+                              <small>100%는 HIT&amp;RGB 기본 글자 크기</small>
+                            </label>
+                          ))}
+                        </>
                       ) : (
                       <label>본문 글자 크기(%)<input type="number" min="50" max="200" value={selectedDeckAppearance.textScale} onChange={(event) => updateDeckAppearance("textScale", Math.min(200, Math.max(50, Number(event.target.value) || 50)))} /></label>
                       )}
@@ -1343,7 +1352,7 @@ export default function AdminPage() {
                         <input type="number" min="0" max="30" step="0.5" value={selectedDeckAppearance.waitingRowSeconds} onChange={(event) => updateDeckAppearance("waitingRowSeconds", Math.min(30, Math.max(0, Number(event.target.value) || 0)))} />
                         <small>0은 HIT&RGB 기준으로 자동 설정합니다. 한 번 흐른 뒤 다음 주문으로 바뀝니다.</small>
                       </label>}
-                      {selectedShortsZoneId !== "hit" && <>{selectedShortsZoneId !== "current" && <label>목록 항목 간격(px)<input type="number" min="0" max="32" value={selectedDeckAppearance.itemGap} onChange={(event) => updateDeckAppearance("itemGap", Math.min(32, Math.max(0, Number(event.target.value) || 0)))} /></label>}{selectedShortsZoneId === "current" ? <><label>오픈 주문행 높이(px)<input type="number" min="0" value={selectedDeckAppearance.openRowHeight} onChange={(event) => updateDeckAppearance("openRowHeight", Math.max(0, Number(event.target.value) || 0))} /><small>0은 내용에 맞춤 · 배지·글자도 함께 확대 · 덱 높이는 고정</small></label><label>대기 주문행 높이(px)<input type="number" min="0" value={selectedDeckAppearance.waitingRowHeight} onChange={(event) => updateDeckAppearance("waitingRowHeight", Math.max(0, Number(event.target.value) || 0))} /><small>0은 내용에 맞춤 · 배지·글자도 함께 확대 · 덱 높이는 고정</small></label></> : <label>목록 항목 높이(px)<input type="number" min="0" max="100" value={selectedDeckAppearance.itemHeight} onChange={(event) => updateDeckAppearance("itemHeight", Math.min(100, Math.max(0, Number(event.target.value) || 0)))} /><small>0은 내용에 맞춤</small></label>}</>}
+                      {selectedShortsZoneId !== "hit" && <>{selectedShortsZoneId !== "current" && <label>목록 항목 간격(px)<input type="number" min="0" max="32" value={selectedDeckAppearance.itemGap} onChange={(event) => updateDeckAppearance("itemGap", Math.min(32, Math.max(0, Number(event.target.value) || 0)))} /></label>}{selectedShortsZoneId === "current" ? <><label>오픈 주문행 높이(px)<input type="number" min="0" value={selectedDeckAppearance.openRowHeight} onChange={(event) => updateDeckAppearance("openRowHeight", Math.max(0, Number(event.target.value) || 0))} /><small>0은 내용에 맞춤 · 덱 높이는 고정</small></label><label>대기 주문행 높이(px)<input type="number" min="0" value={selectedDeckAppearance.waitingRowHeight} onChange={(event) => updateDeckAppearance("waitingRowHeight", Math.max(0, Number(event.target.value) || 0))} /><small>0은 내용에 맞춤 · 덱 높이는 고정</small></label></> : <label>목록 항목 높이(px)<input type="number" min="0" max="100" value={selectedDeckAppearance.itemHeight} onChange={(event) => updateDeckAppearance("itemHeight", Math.min(100, Math.max(0, Number(event.target.value) || 0)))} /><small>0은 내용에 맞춤</small></label>}</>}
                       <label>효과 반복 시간(초)<input type="number" min="1" max="10" step="0.1" value={selectedDeckAppearance.effectSeconds} onChange={(event) => updateDeckAppearance("effectSeconds", Math.min(10, Math.max(1, Number(event.target.value) || 1)))} /></label>
                       {([ ["glow", "테두리 발광"], ["shine", "빛 스윕"], ["textBurst", "글씨 돌출·빛 확산"] ] as const).filter(([key]) => selectedShortsZoneId !== "current" || key !== "textBurst").map(([key, label]) => <label key={key} className={styles.zoneEnabledToggle}><span>{label}</span><input type="checkbox" checked={selectedDeckAppearance[key]} onChange={(event) => updateDeckAppearance(key, event.target.checked)} /><span className={styles.toggleTrack} aria-hidden="true"><i /></span><output>{selectedDeckAppearance[key] ? "On" : "Off"}</output></label>)}
                       {selectedShortsZoneId === "current" && <label>오픈 카드 등장 시간(초)<input type="number" min="0.2" max="3" step="0.1" value={selectedShortsZoneSettings.motionDurationSeconds} onChange={(event) => updateShortsZone(selectedShortsZoneId, "motionDurationSeconds", Math.min(3, Math.max(.2, Number(event.target.value) || .2)))} /></label>}

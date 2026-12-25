@@ -28,6 +28,7 @@ export type DeckAppearanceSettings = {
   titleOpacity: number;
   titleScale: number;
   textScale: number;
+  matchHitTextScale?: boolean;
   openTextScale: number;
   waitingTextScale: number;
   glow: boolean;
@@ -364,6 +365,7 @@ export function getDeckAppearance(id: ShortsZoneId, zone: ShortsZoneSettings): D
   // 저장된 이전 기본색도 신규 주문 카드의 대비 높은 배색에 맞춥니다.
   return id === "current" ? {
     ...appearance,
+    matchHitTextScale: zone.deckAppearance?.matchHitTextScale !== false,
     openTextScale: zone.deckAppearance?.openTextScale ?? orderTextScale,
     waitingTextScale: zone.deckAppearance?.waitingTextScale ?? orderTextScale,
     waitingRowHeight: zone.deckAppearance?.waitingRowHeight ?? appearance.itemHeight,

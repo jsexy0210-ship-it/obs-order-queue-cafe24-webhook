@@ -137,6 +137,11 @@ export default function ShortsOverlayFrame({ settingsOverride, variant = "basic"
   const shouldScrollHitCards = visibleHitCards.length >= 4;
   const shouldScrollWaitingOrders = waitingOrders.length >= 3;
   const waitingOrder = waitingOrders.find((order) => order.id === visibleWaitingId) ?? waitingOrders[0];
+  const hitZone = settings.shorts.zones.hit;
+  const hitTextVariables = {
+    "--deck-hit-font-width": `${hitZone.width * 0.038}cqw`,
+    "--deck-hit-font-scale": getDeckAppearance("hit", hitZone).textScale / 100,
+  } as CSSProperties;
   const hitRowSeconds = Math.max(4, settings.shorts.zones.hit.tickerDurationSeconds / Math.max(4, visibleHitCards.length));
   const renderedHitCards = visibleHitCards;
   const latestHit = displayedHitCards[0] ?? null;
@@ -359,7 +364,7 @@ export default function ShortsOverlayFrame({ settingsOverride, variant = "basic"
 
   return (
     <div className={`${styles.shortsShell} ${variant === "deck" ? styles.deckVariant : ""} ${!preview && !editing ? styles.liveShell : ""}`} aria-label={editing || preview ? "YouTube Shorts 실제 비율 미리보기" : "망고TCG 라이브 오버레이"}>
-      <div className={styles.videoStage} ref={stageRef}>
+      <div className={styles.videoStage} ref={stageRef} style={variant === "deck" ? hitTextVariables : undefined}>
         {zoneIds.filter((id) => ORDER_TOASTS_ENABLED || id !== "announcement").map((id) => {
           const orderEffectSettings = displayedOrderEffect
             ? settings.shorts.newOrder[displayedOrderEffect.kind]
@@ -402,8 +407,8 @@ export default function ShortsOverlayFrame({ settingsOverride, variant = "basic"
               "--deck-title-alpha": `${deckAppearance.titleOpacity}%`,
               "--deck-title-scale": String(deckAppearance.titleScale / 100),
               "--deck-text-scale": String(deckAppearance.textScale / 100),
-              "--deck-open-text-scale": String(deckAppearance.openTextScale / 100),
-              "--deck-waiting-text-scale": String(deckAppearance.waitingTextScale / 100),
+              "--deck-open-text-scale": String(deckAppearance.matchHitTextScale ? 1 : deckAppearance.openTextScale / 100),
+              "--deck-waiting-text-scale": String(deckAppearance.matchHitTextScale ? 1 : deckAppearance.waitingTextScale / 100),
               "--deck-effect-duration": `${deckAppearance.effectSeconds}s`,
               "--deck-flip-duration": `${zone.motionDurationSeconds}s`,
               "--deck-up-direction": deckAppearance.flowDirection === "up" ? "normal" : "reverse",
@@ -501,7 +506,7 @@ export default function ShortsOverlayFrame({ settingsOverride, variant = "basic"
                             {renderedHitCards.map((hit) => {
                               const hitNickname = nickname(hit.youtube_nickname);
                               const label = `◆ ${hitNickname} · ${hit.card}`;
-                              return <p key={`${hit.id}-${copy ? "next" : "current"}`}><span data-text={variant === "deck" ? label : undefined} style={textFit(label, 24)}>{label}</span></p>;
+                              return <p key={`${hit.id}-${copy ? "next" : "current"}`}><span data-text={variant === "deck" ? label : undefined} style={variant === "deck" ? undefined : textFit(label, 24)}>{label}</span></p>;
                             })}
                           </div>
                         ))}
