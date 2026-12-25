@@ -262,13 +262,13 @@
 /* 주문 덱은 세로 축소 시 글자와 내부 간격도 함께 줄입니다. */
 .deckVariant .zoneCurrent .zoneBody { margin: min(4px, 1.5cqh); padding-top: min(3px, 1cqh); }
 .deckVariant .zoneCurrent .deckCardLayout { gap: min(clamp(5px, 1.35cqw, 11px), 2cqh); }
-.deckVariant .zoneCurrent :is(.deckOpenCard, .deckWaitingCard) { padding: min(clamp(5px, 1.35cqw, 11px), 1.8cqh); gap: min(4px, 1.2cqh); }
-.deckVariant .zoneCurrent :is(.deckCardHeader, .deckWaitingHeader) { font-size: calc(clamp(14px, 4cqw, 30px) * var(--deck-title-scale)); padding-block: min(3px, 1cqh); }
+.deckVariant .zoneCurrent :is(.deckOpenCard, .deckWaitingCard) { border-width: min(2px, 2cqh); padding: min(clamp(5px, 1.35cqw, 11px), 1.8cqh); gap: min(4px, 1.2cqh); }
+.deckVariant .zoneCurrent :is(.deckCardHeader, .deckWaitingHeader) { font-size: min(calc(clamp(14px, 4cqw, 30px) * var(--deck-title-scale)), 15cqh); padding-block: min(3px, 1cqh); }
 .deckVariant .zoneCurrent .deckProductCard { --deck-order-row-height: var(--deck-open-row-height); min-height: var(--deck-order-row-height); column-gap: min(12px, 3cqh); }
 .deckVariant .zoneCurrent .deckProductCard.deckWaitingOrder { --deck-order-row-height: var(--deck-waiting-row-height); }
 .deckVariant .zoneCurrent .deckOpenCard { --deck-order-text-scale: var(--deck-open-text-scale); }
 .deckVariant .zoneCurrent .deckWaitingCard { --deck-order-text-scale: var(--deck-waiting-text-scale); }
-.deckVariant .zoneCurrent .deckProductCard { align-self: center; width: 100%; box-sizing: border-box; padding: min(clamp(4px, 1.1cqw, 9px), 2cqh); font-size: calc(1em * var(--deck-order-text-scale)); line-height: 1.25; }
+.deckVariant .zoneCurrent .deckProductCard { align-self: center; width: 100%; box-sizing: border-box; padding: min(clamp(4px, 1.1cqw, 9px), 2cqh); font-size: min(calc(1em * var(--deck-order-text-scale)), 72cqh); line-height: 1.25; }
 .deckVariant .zoneCurrent .deckProductCard .currentOrderProduct { font-size: inherit; font-weight: 900; line-height: inherit; }
 .deckVariant .zoneCurrent .deckProductCard > .currentOrderBadge { min-width: 0; height: auto; padding: .08em .32em; font-size: .75em; }
 .deckVariant :is(.deckEmptyMessage, .deckWaitingCard > .deckEmptyMessage) { color: var(--deck-text-color) !important; }
@@ -298,8 +298,8 @@
 
 .deckVariant .zoneCurrent :is(.deckOpenCard, .deckWaitingCard) { grid-template-rows: max-content minmax(0, 1fr); }
 .deckVariant .zoneCurrent :is(.deckCardHeader, .deckWaitingHeader) { align-self: start; }
-.deckVariant .zoneCurrent .deckOpeningViewport { display: grid; min-width: 0; min-height: 0; overflow: hidden; }
+.deckVariant .zoneCurrent .deckOpeningViewport { display: grid; container-type: size; min-width: 0; min-height: 0; overflow: hidden; }
 .deckVariant .zoneCurrent .deckOpeningViewport .deckProductCard { align-self: safe center; }
 
-.deckVariant .zoneCurrent :is(.deckProductCard.deckRowSized.deckRowSized) { align-items: center; padding-block: min(2px, .1em); line-height: 1.1; }
+.deckVariant .zoneCurrent :is(.deckProductCard.deckRowSized.deckRowSized) { align-items: center; padding-block-start: min(2px, .1em); padding-block-end: max(min(2px, .1em), calc(var(--deck-order-row-height) - 100cqh + min(2px, .1em) - 2px)); line-height: 1.1; }
 .deckVariant .zoneCurrent .deckRowSized .currentOrderProduct { align-self: center; }
