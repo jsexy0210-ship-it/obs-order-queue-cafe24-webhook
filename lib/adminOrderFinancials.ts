@@ -1,6 +1,7 @@
 import { extractCafe24CardReceiptMethod } from "./cafe24";
 import { db } from "./db";
-import { getCafe24OrdersForMonths } from "./cafe24OrderView";
+import { after } from "next/server";
+import { getCafe24OrdersForMonths, readCafe24OrdersForMonths } from "./cafe24OrderView";
 import { cafe24OrderAmount, getSavedCafe24OrderFinancials, pointsSpentAmount } from "./cafe24OrderFinancials";
 import type { OrderRow } from "./store";
 
@@ -53,8 +54,11 @@ export async function resolveAdminOrderFinancials(orders: OrderRow[]) {
     const year = kst.getUTCFullYear(), month = kst.getUTCMonth() + 1;
     months.set(year + "-" + month, { year, month });
   }
-  const pages = await Promise.all([...months.values()].map(({ year, month }) =>
-    getCafe24OrdersForMonths(year, [month])));
+  const requestedMonths = [...months.values()];
+  if (requestedMonths.length) after(async () => {
+    await Promise.all(requestedMonths.map(({ year, month }) => getCafe24OrdersForMonths(year, [month])));
+  });
+  const pages = requestedMonths.map(({ year, month }) => readCafe24OrdersForMonths(year, [month]));
   const remote = new Map(pages.flatMap((page) => page.orders).map((order) => [order.order_id, order]));
   return applyManualOrderFinancials(orders.map((order) => {
     const original = order.external_order_id ? remote.get(order.external_order_id) : undefined;
