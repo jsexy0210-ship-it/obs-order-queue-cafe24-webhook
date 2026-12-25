@@ -28,6 +28,7 @@ export async function PUT(req: NextRequest) {
   const sanitizeDeckAppearance = (source: Partial<OverlaySettings["shorts"]["zones"][ShortsZoneId]> | undefined, fallback: OverlaySettings["shorts"]["zones"][ShortsZoneId], id: ShortsZoneId) => {
     const defaults = getDeckAppearance(id, fallback);
     const input = source?.deckAppearance;
+    const appearance = getDeckAppearance(id, { ...fallback, deckAppearance: input });
     return {
       backgroundStart: color(input?.backgroundStart, defaults.backgroundStart),
       backgroundMiddle: color(input?.backgroundMiddle, defaults.backgroundMiddle),
@@ -51,6 +52,8 @@ export async function PUT(req: NextRequest) {
       titleOpacity: clamp(input?.titleOpacity ?? defaults.titleOpacity, 0, 100),
       titleScale: clamp(input?.titleScale ?? defaults.titleScale, 50, 200),
       textScale: clamp(input?.textScale ?? defaults.textScale, 50, 200),
+      openTextScale: clamp(appearance.openTextScale, 25, 200),
+      waitingTextScale: clamp(appearance.waitingTextScale, 25, 200),
       glow: typeof input?.glow === "boolean" ? input.glow : defaults.glow,
       shine: typeof input?.shine === "boolean" ? input.shine : defaults.shine,
       textBurst: typeof input?.textBurst === "boolean" ? input.textBurst : defaults.textBurst,

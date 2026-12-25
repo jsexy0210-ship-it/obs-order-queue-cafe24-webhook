@@ -28,6 +28,8 @@ export type DeckAppearanceSettings = {
   titleOpacity: number;
   titleScale: number;
   textScale: number;
+  openTextScale: number;
+  waitingTextScale: number;
   glow: boolean;
   shine: boolean;
   textBurst: boolean;
@@ -337,7 +339,7 @@ const DEFAULT_DECK_APPEARANCE: DeckAppearanceSettings = {
   borderColor: "#ff44da", titleColor: "#fff2fd", textColor: "#ffffff", nicknameColor: "#ffffff", iconColor: "#ffd2f8",
   titleIcon: "🏆", openTitle: "오픈", waitingTitle: "대기",
   badgeFirstColor: "#ff5368", badgeRepeatColor: "#27d7ae", badgeVipColor: "#ffe786",
-  opacity: 100, backgroundOpacity: 98, titleOpacity: 100, titleScale: 100, textScale: 100,
+  opacity: 100, backgroundOpacity: 98, titleOpacity: 100, titleScale: 100, textScale: 100, openTextScale: 75, waitingTextScale: 75,
   glow: true, shine: true, textBurst: true, cardFlip: true, effectSeconds: 3,
   flowDirection: "up", waitingSeconds: 40, waitingRowSeconds: 0, itemGap: 4, itemHeight: 0, openRowHeight: 0, waitingRowHeight: 0,
 };
@@ -358,9 +360,12 @@ export function getDeckAppearance(id: ShortsZoneId, zone: ShortsZoneSettings): D
     waitingSeconds: Math.min(120, zone.tickerDurationSeconds * 2),
   } : DEFAULT_DECK_APPEARANCE;
   const appearance = { ...defaults, ...zone.deckAppearance };
+  const orderTextScale = Math.round(appearance.textScale * 0.75);
   // 저장된 이전 기본색도 신규 주문 카드의 대비 높은 배색에 맞춥니다.
   return id === "current" ? {
     ...appearance,
+    openTextScale: zone.deckAppearance?.openTextScale ?? orderTextScale,
+    waitingTextScale: zone.deckAppearance?.waitingTextScale ?? orderTextScale,
     waitingRowHeight: zone.deckAppearance?.waitingRowHeight ?? appearance.itemHeight,
     badgeFirstColor: appearance.badgeFirstColor.toLowerCase() === "#ff5368" ? defaults.badgeFirstColor : appearance.badgeFirstColor,
     badgeRepeatColor: appearance.badgeRepeatColor.toLowerCase() === "#27d7ae" ? defaults.badgeRepeatColor : appearance.badgeRepeatColor,
